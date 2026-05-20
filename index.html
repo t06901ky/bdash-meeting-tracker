@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>B Dash Camp 2026 Spring - 接触リスト</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif; background: #f5f5f7; color: #1d1d1f; }
+
+  header {
+    background: #1d1d1f;
+    color: white;
+    padding: 16px 20px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  }
+  header h1 { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+  .progress-bar-wrap { background: #333; border-radius: 4px; height: 6px; margin: 8px 0 10px; }
+  .progress-bar { background: #30d158; height: 6px; border-radius: 4px; transition: width 0.3s; }
+  .progress-text { font-size: 13px; color: #a1a1a6; }
+  .progress-text strong { color: #30d158; }
+
+  .controls {
+    padding: 12px 16px;
+    background: #fff;
+    border-bottom: 1px solid #e5e5ea;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .search-box {
+    flex: 1;
+    min-width: 180px;
+    padding: 8px 12px;
+    border: 1px solid #d1d1d6;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+  }
+  .search-box:focus { border-color: #007aff; }
+  .filter-btn {
+    padding: 6px 12px;
+    border-radius: 20px;
+    border: 1px solid #d1d1d6;
+    background: white;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .filter-btn.active { background: #007aff; color: white; border-color: #007aff; }
+  .filter-btn:hover:not(.active) { background: #f2f2f7; }
+
+  .list { padding: 0; }
+  .person-card {
+    background: white;
+    border-bottom: 1px solid #f2f2f7;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    transition: background 0.1s;
+    user-select: none;
+  }
+  .person-card:active { background: #f2f2f7; }
+  .person-card.met { background: #f9f9f9; opacity: 0.55; }
+  
+  .check-circle {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 2px solid #c7c7cc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+  .person-card.met .check-circle {
+    background: #30d158;
+    border-color: #30d158;
+  }
+  .check-circle svg { display: none; }
+  .person-card.met .check-circle svg { display: block; }
+
+  .person-info { flex: 1; min-width: 0; }
+  .person-name { font-size: 15px; font-weight: 600; margin-bottom: 2px; }
+  .person-name .met-strike { text-decoration: line-through; }
+  .person-company { font-size: 13px; color: #6e6e73; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .person-role { font-size: 12px; color: #8e8e93; margin-top: 1px; }
+
+  .badge {
+    padding: 3px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .badge-INVESTOR { background: #fff3cd; color: #856404; }
+  .badge-STARTUP { background: #d1ecf1; color: #0c5460; }
+  .badge-GUEST { background: #e2d9f3; color: #5a3e85; }
+  .badge-SPONSOR { background: #d4edda; color: #155724; }
+  .badge-STAFF { background: #f8d7da; color: #721c24; }
+  .badge-SPEAKER { background: #fce4ec; color: #880e4f; }
+
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: #8e8e93;
+    font-size: 15px;
+  }
+  .empty-icon { font-size: 48px; margin-bottom: 12px; }
+
+  .undo-toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1d1d1f;
+    color: white;
+    padding: 12px 20px;
+    border-radius: 12px;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+    z-index: 200;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .undo-toast.show { opacity: 1; pointer-events: all; }
+  .undo-btn { color: #30d158; font-weight: 600; cursor: pointer; border: none; background: none; font-size: 14px; }
+
+  .section-header {
+    padding: 6px 16px;
+    background: #f2f2f7;
+    font-size: 12px;
+    font-weight: 600;
+    color: #6e6e73;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    position: sticky;
+    top: 0;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>B Dash Camp 2026 Spring — 接触リスト</h1>
+  <div class="progress-bar-wrap"><div class="progress-bar" id="progressBar"></div></div>
+  <div class="progress-text">接触済 <strong id="metCount">0</strong> / <span id="totalCount">0</span>人 &nbsp;|&nbsp; 残り <strong id="remainCount">0</strong>人</div>
+</header>
+
+<div class="controls">
+  <input class="search-box" id="searchBox" type="search" placeholder="名前・会社名で検索…" oninput="render()">
+  <button class="filter-btn active" onclick="setFilter('all')" id="btn-all">すべて</button>
+  <button class="filter-btn" onclick="setFilter('unmet')" id="btn-unmet">未接触</button>
+  <button class="filter-btn" onclick="setFilter('met')" id="btn-met">接触済</button>
+</div>
+
+<div class="list" id="list"></div>
+
+<div class="undo-toast" id="undoToast">
+  <span id="undoMsg"></span>
+  <button class="undo-btn" onclick="undoLast()">元に戻す</button>
+</div>
+
+<script>
+const PEOPLE = [{"姓":"工藤","名":"杜人","会社名":"Aflac Ventures Japan","部署":"投資部","役職":"パートナー","参加目的":"出資","自己PR":"","URL":"https://aflacventuresjapan.com/ja/","ネームカード":"INVESTOR"},{"姓":"秋山","名":"亮","会社名":"Aflac Ventures Japan","部署":"","役職":"プリンシパル","参加目的":"出資｜情報交換","自己PR":"スタートアップ様への投資および新規事業のインキュベーション支援の機会創出を行うべく活動中です。よろしくお願いいたします。","URL":"https://aflacventuresjapan.com/ja/","ネームカード":"INVESTOR"},{"姓":"渡辺","名":"洋行","会社名":"B Dash Ventures","部署":"","役職":"代表取締役社長","参加目的":"情報交換","自己PR":"","URL":"https://bdashventures.com/","ネームカード":"STAFF"},{"姓":"西田","名":"隆一","会社名":"B Dash Ventures","部署":"","役職":"ディレクター","参加目的":"情報交換","自己PR":"","URL":"https://bdashventures.com/","ネームカード":"STAFF"},{"姓":"板垣","名":"里菜子","会社名":"B Dash Ventures","部署":"","役職":"ディレクター","参加目的":"情報交換","自己PR":"","URL":"https://bdashventures.com/","ネームカード":"STAFF"},{"姓":"岩間","名":"悠太","会社名":"B Dash Ventures","部署":"","役職":"ディレクター","参加目的":"情報交換","自己PR":"","URL":"https://bdashventures.com/","ネームカード":"STAFF"},{"姓":"坂本","名":"護","会社名":"B Dash Ventures","部署":"社長室","役職":"秘書","参加目的":"情報交換","自己PR":"","URL":"https://bdashventures.com/","ネームカード":"STAFF"},{"姓":"清水石","名":"貴子","会社名":"B Dash Ventures","部署":"","役職":"シニア・アソシエイト","参加目的":"情報交換","自己PR":"","URL":"https://bdashventures.com/","ネームカード":"STAFF"},{"姓":"後山","名":"恩理","会社名":"B Dash Ventures","部署":"","役職":"インターン","参加目的":"情報交換","自己PR":"","URL":"https://bdashventures.com/","ネームカード":"STAFF"},{"姓":"堀","名":"新一郎","会社名":"Boost Capital","部署":"","役職":"取締役","参加目的":"出資｜M\\&A｜営業","自己PR":"","URL":"https://www.boostcapital.co.jp","ネームカード":"INVESTOR"},{"姓":"眞田","名":"雄太","会社名":"DG Daiwa Ventures","部署":"投資部","役職":"Head of Japan Investment","参加目的":"出資｜情報交換","自己PR":"シード・アーリーにリードを中心に投資をしているVCです","URL":"https://dg-daiwa-v.com/","ネームカード":"INVESTOR"},{"姓":"渡辺","名":"大和","会社名":"DG Daiwa Ventures","部署":"","役職":"マネージングディレクター","参加目的":"情報交換","自己PR":"10月にサンフランシスコでイベントやります。","URL":"https://dg-daiwa-v.com/","ネームカード":"INVESTOR"},{"姓":"遊佐","名":"康佑","会社名":"DGインキュベーション","部署":"投資第一部","役職":"投資部長・ジェネラルパートナー","参加目的":"出資｜情報交換","自己PR":"","URL":"https://www.garage.co.jp/ja/","ネームカード":"INVESTOR"},{"姓":"豊川","名":"栄二","会社名":"KDDI","部署":"オープンイノベーション推進本部OIビジネス開発部","役職":"部長","参加目的":"出資｜M\\&A","自己PR":"","URL":"https://www.kddi.com","ネームカード":"GUEST"},{"姓":"高井","名":"奈月","会社名":"KDDI","部署":"","役職":"SUグロース戦略部 2G グループリーダー","参加目的":"出資｜情報交換","自己PR":"KDDIで脱炭素・気候テックに関するCVCを担当しています。よろしくお願いいたします。","URL":"https://www.kddi.com/","ネームカード":"GUEST"},{"姓":"川村","名":"俊介","会社名":"KDDI","部署":"オープンイノベーション推進本部 SUグロース戦略部 3G","役職":"コアスタッフ","参加目的":"出資｜情報交換","自己PR":"KDDIのCVCを担当しております！協業・出資についてぜひお話させてください！","URL":"https://www.kddi.com/","ネームカード":"GUEST"},{"姓":"安元","名":"淳","会社名":"NTTドコモ・ベンチャーズ","部署":"","役職":"代表取締役COO","参加目的":"出資｜情報交換","自己PR":"","URL":"https://www.nttdocomo-v.com/","ネームカード":"INVESTOR"},{"姓":"笹原","名":"優子","会社名":"NTTドコモ・ベンチャーズ","部署":"","役職":"代表取締役CEO/CCO(Chief Culture Officer)","参加目的":"出資｜情報交換","自己PR":"","URL":"https://www.nttdocomo-v.com/","ネームカード":"INVESTOR"},{"姓":"三好","名":"大介","会社名":"NTTドコモ・ベンチャーズ","部署":"Investment & Business Development","役職":"Managing Director","参加目的":"情報交換","自己PR":"NTTグループと事業を創っていける企業を探してます","URL":"https://www.nttdocomo-v.com/","ネームカード":"INVESTOR"},{"姓":"宇都宮","名":"聖子","会社名":"OpenAI Japan","部署":"","役職":"Solutions Engineer","参加目的":"営業｜情報交換","自己PR":"\"ぜひ OpenAI について（ChatGPT, Codex) など、なんでも聞いてください！\"","URL":"https://openai.com/","ネームカード":"SPEAKER"},{"姓":"岩渕","名":"健太郎","会社名":"OpenAI Japan","部署":"","役職":"アカウントディレクター","参加目的":"営業｜情報交換","自己PR":"OpenAI Japanでスタートアップの皆様向けに、API、Codexを活用したプロダクト開発を支援しております。","URL":"https://openai.com/ja-JP/","ネームカード":"GUEST"},{"姓":"村松","名":"佳幸","会社名":"Orbital Lasers","部署":"","役職":"取締役CFO","参加目的":"資金調達｜情報交換","自己PR":"設立3年目のSUですが、着実に事業を進めています。出資や事業提携、情報交換だけでも気軽にお声掛けください。","URL":"https://www.orbitallasers.com/","ネームカード":"STARTUP"},{"姓":"丸山","名":"紘治","会社名":"SBIインベストメント","部署":"投資部","役職":"執行役員","参加目的":"出資｜M\\&A｜情報交換","自己PR":"スタートアップと大手企業のアライアンス支援をしております","URL":"https://www.sbinvestment.co.jp/","ネームカード":"INVESTOR"},{"姓":"平野","名":"武士","会社名":"THE BRIDGE","部署":"","役職":"代表取締役","参加目的":"情報交換","自己PR":",https://thebridge.jp/,MEDIA 廣澤,太紀,THE SEED,,,代表,情報交換,投資先の協業、サービス導入をご検討いただける方を探しています。","URL":"https://theseed.vc/","ネームカード":"INVESTOR"},{"姓":"手嶋","名":"浩己","会社名":"XTech Ventures","部署":"","役職":"代表パートナー","参加目的":"出資｜情報交換","自己PR":"最近3号ファンドを128億で組成。3000万から10億まで投資可能。兼務でLayerXも創業から取締役。","URL":"https://xtech-ventures.co.jp","ネームカード":"INVESTOR"},{"姓":"西條","名":"晋一","会社名":"XTech Ventures","部署":"","役職":"代表パートナー","参加目的":"出資｜M\\&A","自己PR":"シードからシリーズAくらいまでの投資先を探しています。チャレンジャーな起業家にお会いしたいです。","URL":"https://xtech-ventures.co.jp","ネームカード":"INVESTOR"},{"姓":"山木","名":"陸生","会社名":"XTech Ventures","部署":"","役職":"インベストメントマネージャー","参加目的":"出資","自己PR":"シード〜シリーズAを中心に領域を問わず、〜4億円のチケットサイズ感で出資させていただくベンチャーキャピタルです。","URL":"https://xtech-ventures.co.jp/","ネームカード":"STAFF"},{"姓":"工藤","名":"渚沙","会社名":"XTech Ventures","部署":"","役職":"インベストメントマネージャー","参加目的":"出資","自己PR":"シードアーリーのスタートアップ中心に投資をしています","URL":"https://www.xtech-ventures.co.jp","ネームカード":"STAFF"},{"姓":"内丸","名":"拓","会社名":"Z Venture Capital","部署":"","役職":"プリンシパル","参加目的":"出資｜M\\&A｜情報交換","自己PR":"オールステージで投資しているVCです。","URL":"https://zvc.vc/","ネームカード":"STAFF"},{"姓":"中嶋","名":"淳","会社名":"アーキタイプグループ","部署":"","役職":"マネージングパートナー","参加目的":"情報交換","自己PR":"","URL":"https://archetype.vc","ネームカード":"INVESTOR"},{"姓":"久保","名":"彰史","会社名":"あおぞら企業投資","部署":"","役職":"代表取締役社長CEO","参加目的":"出資｜情報交換","自己PR":"あおぞら銀行の子会社のVCです。ベンチャーデット、エクイティ投資をやっています。是非ご挨拶させてください！","URL":"https://www.aozora-ci.co.jp/","ネームカード":"SPEAKER"},{"姓":"山中","名":"康太","会社名":"あおぞら企業投資","部署":"","役職":"ヴァイス・プレジデント","参加目的":"出資","自己PR":"","URL":"https://www.aozorabank.co.jp/","ネームカード":"SPONSOR"},{"姓":"原","名":"裕馬","会社名":"あおぞら企業投資","部署":"","役職":"アソシエイト","参加目的":"出資","自己PR":"","URL":"https://www.aozora-ci.co.jp/","ネームカード":"SPONSOR"},{"姓":"花野","名":"達郎","会社名":"あおぞら企業投資","部署":"","役職":"マネージング・ディレクター","参加目的":"出資｜情報交換","自己PR":"銀行のCVCとしての顔もあり、銀行の取引先大企業×スタートアップを増やしていく活動も行っております。興味ある方はぜひ！","URL":"https://www.aozora-ci.co.jp/","ネームカード":"SPONSOR"},{"姓":"安高","名":"里桜","会社名":"あおぞら企業投資","部署":"","役職":"アソシエイト","参加目的":"資金調達｜情報交換","自己PR":"","URL":"https://www.aozora-ci.co.jp/","ネームカード":"SPONSOR"},{"姓":"渡邊","名":"千尋","会社名":"あおぞら企業投資","部署":"","役職":"アソシエイト","参加目的":"出資｜情報交換","自己PR":"","URL":"https://www.aozora-ci.co.jp/","ネームカード":"STAFF"},{"姓":"橋本","名":"亮太","会社名":"あおぞら企業投資","部署":"","役職":"ヴァイス・プレジデント","参加目的":"出資｜情報交換","自己PR":"ベンチャーデット・エクイティでご支援しております！ぜひ、ざっくばらんに情報交換させてください！スタッフ業務に全力投球！","URL":"https://www.aozora-ci.co.jp/","ネームカード":"STAFF"},{"姓":"後藤","名":"力也","会社名":"イグニション・ポイントベンチャーパートナーズ","部署":"Investment Division","役職":"Partner","参加目的":"出資｜情報交換","自己PR":"素晴らしいスタートアップや投資家の皆さまとご挨拶、情報交換などさせていただけますと幸いです。","URL":"https://www.vp.ignitionpoint-inc.com/","ネームカード":"INVESTOR"},{"姓":"圖子田","名":"健","会社名":"イグニション・ポイントベンチャーパートナーズ","部署":"","役職":"取締役 Investment Division 兼 Fund Management 管掌","参加目的":"出資｜情報交換","自己PR":"","URL":"https://www.vp.ignitionpoint-inc.com/","ネームカード":"INVESTOR"},{"姓":"寺久保","名":"朝昭","会社名":"キヤノンマーケティングジャパン","部署":"ソリューションデベロップメントセンター","役職":"センター長","参加目的":"出資｜M\\&A｜情報交換","自己PR":"キヤノン製品とITSを掛け合せたソリューション創出のためオープンイノベーションに本気で取り組んでます。詳しくは現地で！","URL":"https://canon.jp/","ネームカード":"SPONSOR"},{"姓":"大橋","名":"朋之","会社名":"キヤノンマーケティングジャパン","部署":"ソリューションデベロップメントセンター","役職":"課長代理","参加目的":"出資｜M\\&A｜情報交換","自己PR":"スタートアップとの協業を軸とした新たな事業創出に取り組んでおります。","URL":"https://corporate.canon.jp/profile","ネームカード":"SPONSOR"},{"姓":"斎藤","名":"大","会社名":"キヤノンマーケティングジャパン","部署":"ソリューションデベロップメントセンター ソリューション企画部","役職":"部長","参加目的":"出資｜M\\&A","自己PR":"","URL":"https://corporate.jp.canon/profile","ネームカード":"SPONSOR"},{"姓":"上野","名":"陽樹","会社名":"キヤノンマーケティングジャパン","部署":"ソリューションデベロップメントセンター","役職":"","参加目的":"出資｜情報交換","自己PR":"","URL":"http://corporate.jp.canon/profile/about","ネームカード":"SPONSOR"},{"姓":"福谷","名":"隆之","会社名":"キヤノンマーケティングジャパン","部署":"ソリューションデベロップメントセンター","役職":"チーフ","参加目的":"出資｜情報交換","自己PR":"昨年の福岡に続き2回目の参加。今回は前回以上によい仲間を探し出したいと思います。積極的にネットワーキングに臨みます。","URL":"https://corporate.jp.canon/profile","ネームカード":"SPONSOR"},{"姓":"井崎","名":"貴允","会社名":"キヤノンマーケティングジャパン","部署":"Ｒ＆Ｂ推進本部","役職":"主任","参加目的":"出資｜情報交換","自己PR":"","URL":"https://corporate.jp.canon/profile/management-strategy/rb/mirai-fund","ネームカード":"SPONSOR"},{"姓":"佐々木","名":"厚","会社名":"キヤノンマーケティングジャパン","部署":"Ｒ＆Ｂ推進本部","役職":"課長代理","参加目的":"出資｜情報交換","自己PR":"","URL":"https://canon.jp/","ネームカード":"SPONSOR"},{"姓":"大里","名":"剛","会社名":"キヤノンマーケティングジャパン","部署":"","役職":"取締役 常務執行役員","参加目的":"出資｜M\\&A｜情報交換","自己PR":"キヤノン製品とITSを掛け合せたソリューション創出のためオープンイノベーションに本気で取り組んでます。","URL":"https://canon.jp/","ネームカード":"SPONSOR"},{"姓":"蛭川","名":"初巳","会社名":"キヤノンマーケティングジャパン","部署":"マーケティング統括部門","役職":"取締役専務執行役員 マーケティング統括部門長","参加目的":"出資｜M\\&A｜情報交換","自己PR":"キヤノン製品とITSを掛け合せたソリューション創出のためオープンイノベーションに本気で取り組んでおります。","URL":"https://canon.jp/","ネームカード":"SPONSOR"},{"姓":"久保","名":"光平","会社名":"キヤノンマーケティングジャパン","部署":"ソリューションデベロップメントセンター","役職":"","参加目的":"出資｜M\\&A｜情報交換","自己PR":"スタートアップ様との協業を軸にしたBtoB向け新規事業開発を積極推進しております","URL":"https://canon.jp/","ネームカード":"SPONSOR"},{"姓":"金子","名":"元彦","会社名":"キヤノンマーケティングジャパン","部署":"企画本部","役職":"部長","参加目的":"出資｜M\\&A｜情報交換","自己PR":"投資（アライアンス）部門の責任者をしております。互いに成長できるスタートアップとの出会いを楽しみにしています。","URL":"https://canon.jp/","ネームカード":"SPONSOR"},{"姓":"公文","名":"杏海","会社名":"キヤノンマーケティングジャパン","部署":"Ｒ＆Ｂ推進本部","役職":"投資担当","参加目的":"出資｜情報交換","自己PR":"キヤノンマーケティングジャパンのCVCで投資担当をしています。お気軽に話しかけてください！よろしくお願いいたします！","URL":"https://corporate.jp.canon/profile/management-strategy/rb/mirai-fund","ネームカード":"SPONSOR"},{"姓":"小川","名":"宗哲","会社名":"キヤノンマーケティングジャパン","部署":"NVS企画本部","役職":"","参加目的":"情報交換","自己PR":"スタートアップのリアルな挑戦や事業構想を知り、学びと交流を目的に来ました。","URL":"https://canon.jp/","ネームカード":"SPONSOR"},{"姓":"渡","名":"駿","会社名":"キヤノンマーケティングジャパン","部署":"Ｒ＆Ｂ推進本部","役職":"主任","参加目的":"出資｜情報交換","自己PR":"","URL":"https://corporate.canon.jp/profile/management-strategy/rb","ネームカード":"STAFF"},{"姓":"杉原","名":"蓮","会社名":"キヤノンマーケティングジャパン","部署":"ソリューションデベロップメントセンター","役職":"","参加目的":"出資｜情報交換","自己PR":"","URL":"https://canon.jp","ネームカード":"STAFF"},{"姓":"吉田","名":"浩一郎","会社名":"クラウドワークス","部署":"","役職":"代表取締役社長 兼 CEO","参加目的":"情報交換","自己PR":"","URL":"https://crowdworks.co.jp/","ネームカード":"SPEAKER"},{"姓":"金子","名":"萌香","会社名":"クラウドワークス","部署":"クラウドワークスエージェント本部アカウントパートナー1部","役職":"メンバー","参加目的":"情報交換","自己PR":"前回に続く参加です。幅広い領域の皆様との密な情報交換を通じ、事業の更なる飛躍に繋がるネットワークを構築したい考えです。","URL":"https://crowdworks.co.jp/","ネームカード":"SPONSOR"},{"姓":"本田","名":"優策","会社名":"クラウドワークス","部署":"クラウドワークスエージェント本部アカウントパートナー2部","役職":"マネージャー","参加目的":"情報交換","自己PR":"国内最大級のフリーランスプラットフォームを運営しています。人材不足を一緒に解決できるように、情報交換しましょう！","URL":"https://crowdworks.co.jp/","ネームカード":"SPONSOR"},{"姓":"中村","名":"崚","会社名":"クラウドワークス","部署":"新規事業開発","役職":"","参加目的":"資金調達｜営業｜情報交換","自己PR":"CW26新卒の中村崚です。むらりょうと呼んでください！沢山の方と飲みたいです！学生起業→AI新規事業","URL":"https://crowdworks.co.jp/","ネームカード":"STAFF"},{"姓":"大類","名":"光一","会社名":"クラウドワークス コンサルティング","部署":"","役職":"代表取締役","参加目的":"出資｜M\\&A｜営業","自己PR":"・企業と人材のマッチングサービスおよびDXコンサルティング、システム開発支援の事業を運営しております","URL":"https://cw-consulting.co.jp/","ネームカード":"SPONSOR"},{"姓":"高橋","名":"理衣","会社名":"グリーベンチャーズ","部署":"","役職":"プリンシパル","参加目的":"情報交換","自己PR":"","URL":"https://gree.vc/","ネームカード":"INVESTOR"},{"姓":"荒木","名":"英士","会社名":"グリーホールディングス","部署":"","役職":"取締役 上級執行役員","参加目的":"情報交換","自己PR":"","URL":"https://hd.gree.net/jp/ja/","ネームカード":"GUEST"},{"姓":"井田","名":"修一","会社名":"ごうぎんキャピタル","部署":"本社","役職":"代表取締役社長","参加目的":"情報交換","自己PR":"地銀系vc。deep-techを含めオールエリア、オールステージ投資対応可。現在、販路拡大のご支援強化中。","URL":"http://www.g-cp.jp","ネームカード":"INVESTOR"},{"姓":"景山","名":"英俊","会社名":"ごうぎんキャピタル","部署":"本社","役職":"専務取締役","参加目的":"出資","自己PR":"今年度からVCビジネスに取り組んでます。よろしくお願いいたします。","URL":"https://www.g-cp.jp/","ネームカード":"INVESTOR"},{"姓":"田中","名":"豪","会社名":"ごうぎんキャピタル","部署":"東京オフィス","役職":"マネージャー","参加目的":"出資｜情報交換","自己PR":"","URL":"https://www.g-cp.jp/","ネームカード":"INVESTOR"},{"姓":"竹川","名":"祐也","会社名":"サイバーエージェント・キャピタル","部署":"","役職":"取締役 パートナー","参加目的":"出資","自己PR":"","URL":"https://www.cyberagentcapital.com/","ネームカード":"INVESTOR"},{"姓":"矢崎","名":"啓太","会社名":"サイバーエージェント・キャピタル","部署":"","役職":"シニア・アソシエイト","参加目的":"出資","自己PR":"","URL":"https://www.cyberagentcapital.com/","ネームカード":"STAFF"},{"姓":"永堀","名":"礼","会社名":"サイバーエージェント・キャピタル","部署":"","役職":"アソシエイト","参加目的":"出資","自己PR":"","URL":"https://www.cyberagentcapital.com/team/masashinagahori/","ネームカード":"STAFF"},{"姓":"近藤","名":"裕文","会社名":"サイバーエージェント・キャピタル","部署":"","役職":"代表取締役","参加目的":"出資","自己PR":"投資先候補との出会い、既存投資先のフォロー、ネットワーキングに期待しています。","URL":"https://www.cyberagentcapital.com","ネームカード":"INVESTOR"},{"姓":"大窪","名":"信一","会社名":"サントリーホールディングス","部署":"未来事業開発部","役職":"課長","参加目的":"出資｜M\\&A｜情報交換","自己PR":"","URL":"https://www.suntory.co.jp/company/future/","ネームカード":"GUEST"},{"姓":"鈴木","名":"雄一","会社名":"サントリーホールディングス","部署":"未来事業開発部","役職":"部長","参加目的":"出資｜情報交換","自己PR":"特に健康に関する協業先を探しています","URL":"https://www.suntory.co.jp/","ネームカード":"GUEST"},{"姓":"吉雄","名":"敬子","会社名":"サントリーホールディングス","部署":"未来事業開発部","役職":"執行役員","参加目的":"出資｜情報交換","自己PR":"注力領域：サステナビリティ、ヘルス＆ウェルネス","URL":"https://www.suntory.co.jp/company/future/","ネームカード":"GUEST"},{"姓":"小林","名":"賢治","会社名":"シニフィアン / Nstock","部署":"","役職":"共同代表／エグゼクティブアドバイザー","参加目的":"営業｜情報交換","自己PR":"株式報酬のことやセカンダリーでお悩みであればぜひご相談ください！","URL":"https://signifiant.com/","ネームカード":"SPEAKER"},{"姓":"白川","名":"亜祐旭","会社名":"ジャフコ グループ","部署":"投資部","役職":"プリンシパル","参加目的":"出資","自己PR":"","URL":"https://www.jafco.co.jp/","ネームカード":"STAFF"},{"姓":"小野","名":"博史","会社名":"ソフトバンク","部署":"グループASI戦略本部 投資戦略統括部","役職":"統括部長","参加目的":"資金調達｜出資","自己PR":"","URL":"https://www.softbank.jp/","ネームカード":"SPONSOR"},{"姓":"田頭","名":"佑亮","会社名":"ソフトバンク","部署":"グループASI戦略本部 投資戦略統括部 投資企画部 企画課","役職":"課長","参加目的":"出資","自己PR":"ソフトバンクでスタートアップ投資プログラムを推進しています。スタートアップ皆様、VC/CVC皆様、是非ご挨拶させて下さい","URL":"https://www.softbank.jp/corp/","ネームカード":"SPONSOR"},{"姓":"今里","名":"優希","会社名":"ソフトバンク","部署":"グループASI戦略本部 投資戦略統括部 投資推進部 開発課","役職":"課長","参加目的":"出資｜情報交換","自己PR":"","URL":"https://www.softbank.jp/corp/aboutus/profile/","ネームカード":"SPONSOR"},{"姓":"垂水","名":"勇太","会社名":"ソフトバンク","部署":"グループASI戦略本部 投資戦略統括部 投資企画部","役職":"部長","参加目的":"出資｜情報交換","自己PR":"","URL":"https://www.softbank.jp","ネームカード":"SPONSOR"},{"姓":"大西","名":"拳伍","会社名":"ソフトバンク","部署":"グループASI戦略本部 投資戦略統括部 投資企画部 企画課","役職":"","参加目的":"出資｜情報交換","自己PR":"GPU・ソブリンクラウドの提供・協業を軸に、スタートアップ支援プログラムを運営しております。","URL":"https://www.softbank.jp/","ネームカード":"SPONSOR"},{"姓":"松井","名":"咲樹","会社名":"ソフトバンク","部署":"グループASI戦略本部 投資戦略統括部 投資推進部 開発課","役職":"","参加目的":"出資｜営業｜情報交換","自己PR":"AIを活用した革新的なアイディアや技術を持つスタートアップ企業様へAI計算基盤・ソブリンクラウドのご案内をしています。","URL":"https://www.softbank.jp/","ネームカード":"SPONSOR"},{"姓":"桜井","名":"瑛奈","会社名":"ディー・エヌ・エー","部署":"AIイノベーション事業本部投資戦略統括部","役職":"","参加目的":"出資｜情報交換","自己PR":"","URL":"https://dena.com/jp/","ネームカード":"GUEST"},{"姓":"松本","名":"健","会社名":"ディー・エヌ・エー","部署":"AIイノベーション事業本部 投資推進部","役職":"部長","参加目的":"出資｜M\\&A｜情報交換","自己PR":"AIの分野にLP出資・直接出資をしています","URL":"https://dena.com/jp/","ネームカード":"GUEST"},{"姓":"材木","名":"太一","会社名":"ディー・エヌ・エー","部署":"AIイノベーション事業本部戦略投資統括部投資推進部","役職":"投資担当","参加目的":"出資｜M\\&A｜情報交換","自己PR":"","URL":"https://dena.com/jp/","ネームカード":"GUEST"},{"姓":"堀田","名":"芽ノ世","会社名":"ニッセイ・キャピタル","部署":"投資部","役職":"シニアキャピタリスト","参加目的":"出資","自己PR":"","URL":"https://www.nissay-cap.co.jp/","ネームカード":"STAFF"},{"姓":"戎","名":"易","会社名":"ニッセイ・キャピタル","部署":"投資部","役職":"キャピタリスト","参加目的":"出資｜情報交換","自己PR":"ニッセイキャピタルの戎です。初ボランティアですが、皆様のサポートを楽しみながら、素敵な繋がりを作れれば幸いです。","URL":"https://www.nissay-cap.co.jp/","ネームカード":"STAFF"},{"姓":"加藤","名":"丈幸","会社名":"パーソルベンチャーパートナーズ","部署":"","役職":"代表パートナー","参加目的":"出資｜M\\&A","自己PR":"パーソルグループのCVCの代表をしています。CVCとして約10年活動しており、国内外80社強に出資実績があります。","URL":"https://vp.persol-group.co.jp","ネームカード":"INVESTOR"},{"姓":"片山","名":"幹健","会社名":"パーソルベンチャーパートナーズ","部署":"","役職":"Invesment Manager","参加目的":"出資｜M\\&A｜情報交換","自己PR":"生成AI、ロボット等のはたらくに関わるテクノロジーと今後雇用が増えそうな産業への投資を行っています。","URL":"https://vp.persol-group.co.jp/","ネームカード":"INVESTOR"},{"姓":"絹川","名":"千絢","会社名":"パーソルベンチャーパートナーズ","部署":"投資運用部","役職":"Investment Manager","参加目的":"出資｜M\\&A","自己PR":"パーソルグループのCVC所属です。国内外のHR Techのみならず、日本ではオールジャンルに投資が可能です。","URL":"https://vp.persol-group.co.jp/","ネームカード":"STAFF"},{"姓":"前嶋","名":"裕美","会社名":"パーソルベンチャーパートナーズ","部署":"投資運用部","役職":"Investment Manager","参加目的":"出資｜M\\&A｜情報交換","自己PR":"総合人材会社パーソルのCVCです。HR近接領域と、業界問わずグロースステージのスタートアップへの投資を行っています。","URL":"https://vp.persol-group.co.jp/","ネームカード":"STAFF"},{"姓":"松井","名":"徹哉","会社名":"マイナビ","部署":"新領域開発室","役職":"室長","参加目的":"出資｜M\\&A｜情報交換","自己PR":"","URL":"https://www.mynavi.jp/","ネームカード":"GUEST"},{"姓":"長瀧","名":"知士","会社名":"マイナビ","部署":"新領域開発室 BusinessDevelopment部","役職":"部長","参加目的":"出資｜M\\&A｜情報交換","自己PR":"採用事業を中心とした総合HRサービスを展開しております。","URL":"https://www.mynavi.jp/","ネームカード":"GUEST"},{"姓":"林","名":"辰星","会社名":"リクルート","部署":"コーポレートディベロップメント室","役職":"","参加目的":"出資｜M\\&A","自己PR":"","URL":"https://www.recruit.co.jp/","ネームカード":"GUEST"},{"姓":"熊澤","名":"俊哉","会社名":"リクルート","部署":"コーポレートディベロップメント室","役職":"投資担当","参加目的":"出資｜情報交換","自己PR":"","URL":"https://www.recruit.co.jp/","ネームカード":"GUEST"},{"姓":"原田","名":"雄史","会社名":"りそなホールディングス","部署":"グループ戦略部","役職":"営業戦略グループ アドバイザー","参加目的":"出資｜情報交換","自己PR":"スタートアップとのネットワーキング、業界をトップのカンファレンスに興味があります。","URL":"https://www.resona-gr.co.jp/","ネームカード":"INVESTOR"},{"姓":"中川","名":"善之","会社名":"丸紅ベンチャーズ","部署":"","役職":"代表取締役社長","参加目的":"出資｜情報交換","自己PR":"","URL":"https://www.marubeni-ventures.com/","ネームカード":"INVESTOR"},{"姓":"田口","名":"順一","会社名":"三菱UFJキャピタル","部署":"投資第二部","役職":"執行役員 投資第二部長","参加目的":"出資｜情報交換","自己PR":"シードからレイター、セカンダリー含め幅広くスタートアップに投資をしております。よろしくお願いいたします。","URL":"https://www.mucap.co.jp/","ネームカード":"INVESTOR"},{"姓":"鈴木","名":"輔","会社名":"中小企業基盤整備機構","部署":"ファンド事業部","役職":"課長代理","参加目的":"情報交換","自己PR":"","URL":"https://www.smrj.go.jp/","ネームカード":"GUEST"},{"姓":"南野","名":"真也","会社名":"中小企業基盤整備機構","部署":"ファンド事業部","役職":"事業推進役","参加目的":"情報交換","自己PR":"元気で夢のあるスタートアップの方々と出会えることを楽しみにしています。","URL":"https://www.smrj.go.jp/","ネームカード":"GUEST"},{"姓":"山王","名":"拓夢","会社名":"中小企業基盤整備機構","部署":"ファンド事業部","役職":"係員","参加目的":"情報交換","自己PR":"","URL":"https://www.smrj.go.jp/index.html","ネームカード":"GUEST"},{"姓":"遠藤","名":"憧","会社名":"中小企業基盤整備機構","部署":"ファンド事業部","役職":"主任","参加目的":"出資｜情報交換","自己PR":"","URL":"https://www.smrj.go.jp","ネームカード":"GUEST"},{"姓":"松原","名":"憲吾","会社名":"中小企業基盤整備機構","部署":"ファンド事業部","役職":"主任","参加目的":"情報交換","自己PR":"","URL":"https://www.smrj.go.jp","ネームカード":"GUEST"},{"姓":"山本","名":"裕城","会社名":"中小企業基盤整備機構","部署":"ファンド事業部","役職":"主任","参加目的":"情報交換","自己PR":"事業内容はVC等のファンドに対するLP投資です。SU・VCの方との情報交換が出来ればと思っております。","URL":"https://www.smrj.go.jp/index.html","ネームカード":"GUEST"},{"姓":"杤本","名":"英範","会社名":"中小企業基盤整備機構","部署":"ファンド事業部ファンド事業課","役職":"課長","参加目的":"情報交換","自己PR":"ファンド出資者として、昨今のスタートアップやVC業界の情報収集、参加者の皆さまとの交流を目的に参加させていただきます。","URL":"https://www.smrj.go.jp/","ネームカード":"GUEST"},{"姓":"関野","名":"大樹","会社名":"中小企業基盤整備機構","部署":"ファンド事業部","役職":"課長代理","参加目的":"情報交換","自己PR":"LP出資のほか、主に中小企業支援も行っております。","URL":"https://www.smrj.go.jp/index.html","ネームカード":"INVESTOR"},{"姓":"飯場","名":"祐基","会社名":"中小企業基盤整備機構","部署":"北海道本部","役職":"代理","参加目的":"営業｜情報交換","自己PR":"スタートアップ支援・海外展開支援を担当しています。★大学連携型起業家育成施設（北大ビジネス・スプリング）入居募集中★","URL":"https://www.smrj.go.jp","ネームカード":"GUEST"},{"姓":"朱山","名":"真也","会社名":"中小企業基盤整備機構","部署":"北海道本部","役職":"課長代理","参加目的":"情報交換","自己PR":"","URL":"https://www.smrj.go.jp/index.html","ネームカード":"GUEST"},{"姓":"五嶋","名":"達暁","会社名":"中部電力","部署":"マルチユーティリティ本部","役職":"地域活性チーム (CVC)","参加目的":"出資｜M\\&A","自己PR":"","URL":"https://business-development.chuden.co.jp/","ネームカード":"STAFF"},{"姓":"若松","名":"征剛","会社名":"電通ベンチャーズ","部署":"","役職":"Venture Partner","参加目的":"出資｜情報交換","自己PR":"","URL":"https://dentsu-v.com/","ネームカード":"INVESTOR"},{"姓":"西津","名":"昂","会社名":"電通ベンチャーズ","部署":"","役職":"プリンシパル","参加目的":"出資｜情報交換","自己PR":"電通っぽくない、ディープテックも大好きなので、お声がけください\\!","URL":"https://dentsu-v.com/","ネームカード":"INVESTOR"},{"姓":"岡田","名":"祐佳","会社名":"電通ベンチャーズ","部署":"","役職":"アソシエイト","参加目的":"出資｜情報交換","自己PR":"シード〜レイターでの出資・事業連携をしています。","URL":"https://dentsu-v.com/","ネームカード":"STAFF"},{"姓":"伊東","名":"武","会社名":"東京スター銀行","部署":"","役職":"取締役兼代表執行役頭取","参加目的":"情報交換","自己PR":"","URL":"https://www.tokyostarbank.co.jp","ネームカード":"GUEST"},{"姓":"中馬","名":"哲","会社名":"東京スター銀行","部署":"","役職":"担当役員付シニアヴァイスプレジデント","参加目的":"出資｜営業｜情報交換","自己PR":"知り合いはたくさんいます。台湾、中国の話も出来ます。","URL":"https://www.tokyostarbank.co.jp/","ネームカード":"GUEST"},{"姓":"今村","名":"舞","会社名":"東京スター銀行","部署":"営業第3部 ベンチャーファイナンス","役職":"リレーションシップマネージャー","参加目的":"情報交換","自己PR":"事業内容：スタートアップ企業様向けのベンチャーデットを担当しております。意気込み：積極的にお声がけしたいと思います！","URL":"https://www.tokyostarbank.co.jp/","ネームカード":"GUEST"},{"姓":"安藤","名":"大賀","会社名":"東京スター銀行","部署":"営業第3部","役職":"アソシエート","参加目的":"情報交換","自己PR":"事業内容：ベンチャー企業様向けの取引を担当しております。意気込み：VCの方と情報交換を行いたいです。","URL":"https://www.tokyostarbank-recruit.co.jp/","ネームカード":"GUEST"},{"姓":"林","名":"埼航","会社名":"東京海上ホールディングス","部署":"","役職":"インベストメントリード","参加目的":"出資｜M\\&A｜情報交換","自己PR":"","URL":"https://www.tokiomarinehd.com/cvc/","ネームカード":"INVESTOR"},{"姓":"石井","名":"達也","会社名":"東芝テック","部署":"経営企画部 CVC室","役職":"Partner","参加目的":"出資｜情報交換","自己PR":"POSシェアNO1企業として、Retail、Commerce領域のスタートアップ出資、協業、成長支援を実施","URL":"https://www.toshibatec.co.jp/","ネームカード":"INVESTOR"},{"姓":"鳥井","名":"敦","会社名":"東芝テック","部署":"CVC室","役職":"室長","参加目的":"出資｜M\\&A｜情報交換","自己PR":"","URL":"https://www.toshibatec.co.jp/venture/","ネームカード":"GUEST"},{"姓":"鈴木","名":"健二朗","会社名":"日本経済新聞社","部署":"ビジネス報道ユニット テック・新興企業グループ","役職":"部次長","参加目的":"情報交換","自己PR":",https://www.nikkei.com/,MEDIA 山下,和成,日本経済新聞社,⚪︎,ビジネス報道ユニット,部次長（編集デスク）,情報交換,,https://www.nikkei.com/,MEDIA 大西,綾,日本経済新聞社,⚪︎,編集 ビジネス報道ユニット,記者,情報交換,,https://www.nikkei.com/,MEDIA 柴田,唯矢,日本経済新聞社,⚪︎,ビジネス報道ユニット,記者,情報交換,日経新聞でスタートアップの取材をしております柴田と申します。調達から業界動向まで広くお話お伺いできれば幸いです,https://www.nikkei.com/,MEDIA 永井,優美,日本電気,⚪︎,ビジネスイノベーション統括部 NEC X JAPAN-Edition-運営,プロフェッショナル,出資｜情報交換,NEC X JAPAN-Edition- というスタートアップ向けのスタジオプログラムを運営しております","URL":"https://jpn.nec.com/","ネームカード":"GUEST"},{"姓":"児山","名":"紗也","会社名":"農林中金キャピタル","部署":"イノベーション投資部","役職":"ディレクター","参加目的":"出資","自己PR":"JAグループのCVCを運営しています。食農・金融・ヘルスケア・AIなどの領域が投資検討領域になります！","URL":"https://www.nc-cap.co.jp/","ネームカード":"INVESTOR"},{"姓":"松下","名":"剛士","会社名":"野村證券","部署":"プライベート・コーポレート・ソリューション＆アドバイザリー部","役職":"次長","参加目的":"情報交換","自己PR":"野村證券でVC・CVC様やIPO関係者様の統括窓口をしています。ぜひいろいろなお話できることを楽しみにしています。","URL":"https://www.nomura.co.jp/","ネームカード":"SPONSOR"},{"姓":"魚屋","名":"洋介","会社名":"野村證券","部署":"コーポレート・ファイナンス一部","役職":"次長","参加目的":"情報交換","自己PR":"IPO・ファイナンス等に関する情報交換を希望。※2年ぶり参加。24年までIPO10年担当、足元TMT上場企業をサポート。","URL":"https://www.nomuraholdings.com/jp/company/group/nsc/","ネームカード":"SPONSOR"},{"姓":"大山","名":"英朗","会社名":"野村證券","部署":"本店プライベート・ウェルス・マネジメント2部","役職":"担当部長","参加目的":"情報交換","自己PR":"","URL":"https://www.nomura.co.jp/","ネームカード":"SPONSOR"},{"姓":"山下","名":"理菜","会社名":"野村證券","部署":"プライベート・コーポレート・ソリューション＆アドバイザリー部","役職":"課長","参加目的":"情報交換","自己PR":"未上場段階での資金調達など、SU企業の成長支援を行っているチームです。SU・投資家の方双方と情報交換させて頂きたいです！","URL":"https://www.nomura.co.jp/","ネームカード":"SPONSOR"},{"姓":"太田","名":"徹","会社名":"野村證券","部署":"PCSA（プライベート・コーポレート・ソリューション＆アドバイザリー）部","役職":"次長/Executive Director","参加目的":"資金調達｜M\\&A｜情報交換","自己PR":"次の時代を創る企業と、それを出資/M\\&Aで支える投資家との出会いを目的に参加しております。","URL":"https://www.nomura.co.jp/","ネームカード":"SPONSOR"},{"姓":"高橋","名":"智彦","会社名":"野村證券","部署":"","役職":"執行役員","参加目的":"情報交換","自己PR":"","URL":"https://www.nomura.co.jp/","ネームカード":"SPONSOR"},{"姓":"壇","名":"良介","会社名":"野村證券","部署":"プライベート・コーポレート・ファイナンス部","役職":"課長","参加目的":"営業｜情報交換","自己PR":"多くの皆様とご挨拶、情報交換させてさせていただければと思います。どうぞよろしくお願いいたします。","URL":"https://www.nomura.com/jp/","ネームカード":"SPONSOR"},{"姓":"竹田","名":"賢司","会社名":"野村證券","部署":"","役職":"常務執行役員","参加目的":"情報交換","自己PR":"","URL":"https://www.nomura.co.jp/","ネームカード":"SPONSOR"},{"姓":"吉田","名":"あゆち","会社名":"野村證券","部署":"プライベート・コーポレート・ソリューション＆アドバイザリー部","役職":"部長","参加目的":"情報交換","自己PR":"","URL":"https://www.nomura.com/jp/index.html","ネームカード":"SPONSOR"},{"姓":"清水","名":"茂直","会社名":"野村證券","部署":"プライベート・コーポレート・ファイナンス部","役職":"部長","参加目的":"情報交換","自己PR":"","URL":"https://www.nomura.com/jp/index.html","ネームカード":"SPONSOR"},{"姓":"堀川","名":"耕太朗","会社名":"野村證券","部署":"プライベート・コーポレート・ファイナンス部","役職":"課長","参加目的":"営業｜情報交換","自己PR":"","URL":"https://www.nomuraholdings.com/jp/company/group/nsc/nsc.html","ネームカード":"SPONSOR"},{"姓":"杉村","名":"康晴","会社名":"野村證券","部署":"プライベート・コーポレート・ソリューション＆アドバイザリー部","役職":"次長","参加目的":"情報交換","自己PR":"","URL":"https://www.nomura.com/jp/","ネームカード":"SPONSOR"},{"姓":"白井","名":"大喜","会社名":"野村證券","部署":"プライベート・コーポレート・ファイナンス部","役職":"Analyst","参加目的":"情報交換","自己PR":"証券会社にてスタートアップを始めとする未上場カバレッジをしています！ぜひ情報交換させてください！","URL":"https://www.nomura.co.jp/","ネームカード":"STAFF"}];
+
+const STORAGE_KEY = 'bdash2026_met';
+let met = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'));
+let filter = 'all';
+let undoTimer = null;
+let lastAction = null;
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify([...met]));
+}
+
+function setFilter(f) {
+  filter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('btn-' + f).classList.add('active');
+  render();
+}
+
+function updateProgress() {
+  const total = PEOPLE.length;
+  const metCount = met.size;
+  const remain = total - metCount;
+  document.getElementById('metCount').textContent = metCount;
+  document.getElementById('totalCount').textContent = total;
+  document.getElementById('remainCount').textContent = remain;
+  document.getElementById('progressBar').style.width = (metCount / total * 100) + '%';
+}
+
+function toggle(idx) {
+  const wasMet = met.has(idx);
+  if (wasMet) {
+    met.delete(idx);
+    lastAction = { type: 'unmet', idx };
+  } else {
+    met.add(idx);
+    lastAction = { type: 'met', idx };
+    showUndo(PEOPLE[idx]);
+  }
+  save();
+  updateProgress();
+  render();
+}
+
+function undoLast() {
+  if (!lastAction) return;
+  if (lastAction.type === 'met') met.delete(lastAction.idx);
+  else met.add(lastAction.idx);
+  lastAction = null;
+  save();
+  updateProgress();
+  render();
+  hideToast();
+}
+
+function showUndo(p) {
+  clearTimeout(undoTimer);
+  document.getElementById('undoMsg').textContent = p['姓'] + p['名'] + 'さんと接触済にしました';
+  const toast = document.getElementById('undoToast');
+  toast.classList.add('show');
+  undoTimer = setTimeout(hideToast, 3500);
+}
+
+function hideToast() {
+  document.getElementById('undoToast').classList.remove('show');
+}
+
+function badgeClass(b) {
+  return 'badge badge-' + (b || 'GUEST').replace(/\s+/g, '_');
+}
+
+function render() {
+  const q = document.getElementById('searchBox').value.toLowerCase();
+  let filtered = PEOPLE.map((p, i) => ({ ...p, idx: i }));
+
+  if (q) {
+    filtered = filtered.filter(p =>
+      (p['姓'] + p['名']).toLowerCase().includes(q) ||
+      p['会社名'].toLowerCase().includes(q) ||
+      p['役職'].toLowerCase().includes(q)
+    );
+  }
+  if (filter === 'unmet') filtered = filtered.filter(p => !met.has(p.idx));
+  if (filter === 'met') filtered = filtered.filter(p => met.has(p.idx));
+
+  const list = document.getElementById('list');
+
+  if (filtered.length === 0) {
+    list.innerHTML = '<div class="empty-state"><div class="empty-icon">🎉</div>' +
+      (filter === 'unmet' && !q ? '全員と接触完了！' : '該当する人がいません') + '</div>';
+    return;
+  }
+
+  // Group by company
+  const companies = {};
+  filtered.forEach(p => {
+    if (!companies[p['会社名']]) companies[p['会社名']] = [];
+    companies[p['会社名']].push(p);
+  });
+
+  let html = '';
+  Object.entries(companies).forEach(([company, people]) => {
+    if (Object.keys(companies).length > 1 || people.length > 1) {
+      html += '<div class="section-header">' + escHtml(company) + ' (' + people.length + ')</div>';
+    }
+    people.forEach(p => {
+      const isMet = met.has(p.idx);
+      const nameClass = isMet ? ' met-strike' : '';
+      html += '<div class="person-card' + (isMet ? ' met' : '') + '" onclick="toggle(' + p.idx + ')">' +
+        '<div class="check-circle">' +
+        '<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l3.5 3.5L12 3" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+        '</div>' +
+        '<div class="person-info">' +
+        '<div class="person-name"><span class="' + nameClass.trim() + '">' + escHtml(p['姓'] + ' ' + p['名']) + '</span></div>' +
+        '<div class="person-company">' + escHtml(p['会社名']) + '</div>' +
+        (p['役職'] ? '<div class="person-role">' + escHtml(p['役職']) + '</div>' : '') +
+        '</div>' +
+        '<span class="' + badgeClass(p['ネームカード']) + '">' + escHtml(p['ネームカード'] || '') + '</span>' +
+        '</div>';
+    });
+  });
+
+  list.innerHTML = html;
+}
+
+function escHtml(str) {
+  return (str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+updateProgress();
+render();
+</script>
+</body>
+</html>
